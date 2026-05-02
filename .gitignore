@@ -1,0 +1,5 @@
+﻿# 本地 Git 提交模板，不进入仓库
+.gitmessage.txt
+
+# Windows 快捷方式不是实际静态资源
+*.lnk

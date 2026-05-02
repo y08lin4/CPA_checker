@@ -1,0 +1,1341 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CPA认证文件管理工具</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #f4f1eb;
+        min-height: 100vh;
+        padding: 24px;
+        color: #333;
+      }
+      h1 {
+        font-size: 20px;
+        font-weight: 600;
+        margin-bottom: 20px;
+        color: #222;
+      }
+
+      /* 配置行 */
+      .config-row {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        margin-bottom: 16px;
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .field label {
+        font-size: 13px;
+        color: #666;
+        font-weight: 500;
+      }
+      .field input {
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        padding: 8px 12px;
+        font-size: 14px;
+        outline: none;
+        background: #fafafa;
+      }
+      .field input:focus {
+        border-color: #ef6c00;
+        background: #fff;
+      }
+      .field-server {
+        flex: 2;
+        min-width: 200px;
+      }
+      .field-password {
+        flex: 1;
+        min-width: 160px;
+      }
+
+      /* 按钮 */
+      .btn {
+        padding: 8px 16px;
+        border: none;
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        transition:
+          background 0.15s,
+          opacity 0.15s;
+        white-space: nowrap;
+      }
+      .btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      .btn-primary {
+        background: #ef6c00;
+        color: #fff;
+      }
+      .btn-primary:hover:not(:disabled) {
+        background: #e65100;
+      }
+      .btn-danger {
+        background: #e53935;
+        color: #fff;
+      }
+      .btn-danger:hover:not(:disabled) {
+        background: #c62828;
+      }
+      .btn-warn {
+        background: #fb8c00;
+        color: #fff;
+      }
+      .btn-warn:hover:not(:disabled) {
+        background: #e65100;
+      }
+      .btn-ghost {
+        background: #fff;
+        color: #555;
+        border: 1px solid #ddd;
+      }
+      .btn-ghost:hover:not(:disabled) {
+        background: #f5f5f5;
+      }
+
+      /* 工具栏 */
+      .toolbar {
+        display: none;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+      }
+      .toolbar.show {
+        display: flex;
+      }
+
+      .filter-select {
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        padding: 7px 10px;
+        font-size: 13px;
+        outline: none;
+        background: #fff;
+        cursor: pointer;
+      }
+      .filter-select:focus {
+        border-color: #ef6c00;
+      }
+
+      .search-input {
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        padding: 7px 12px;
+        font-size: 13px;
+        outline: none;
+        background: #fff;
+        width: 200px;
+      }
+      .search-input:focus {
+        border-color: #ef6c00;
+      }
+
+      .toolbar-sep {
+        flex: 1;
+      }
+
+      /* 状态栏 */
+      .status-bar {
+        font-size: 13px;
+        padding: 8px 12px;
+        border-radius: 6px;
+        margin-bottom: 12px;
+        display: none;
+      }
+      .status-bar.show {
+        display: block;
+      }
+      .status-bar.info {
+        background: #fff3e0;
+        color: #bf360c;
+      }
+      .status-bar.error {
+        background: #fce4ec;
+        color: #880e4f;
+      }
+      .status-bar.success {
+        background: #e8f5e9;
+        color: #2e7d32;
+      }
+
+      /* 汇总 */
+      .summary-bar {
+        font-size: 13px;
+        color: #666;
+        margin-bottom: 10px;
+        display: none;
+      }
+      .summary-bar span {
+        margin-right: 14px;
+      }
+      .summary-bar strong {
+        color: #333;
+      }
+
+      /* 表格 */
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        background: #fff;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.07);
+        font-size: 13px;
+      }
+      th {
+        background: #fafafa;
+        font-weight: 600;
+        color: #555;
+        padding: 9px 12px;
+        text-align: left;
+        border-bottom: 1px solid #eee;
+        white-space: nowrap;
+      }
+      td {
+        padding: 8px 12px;
+        border-bottom: 1px solid #f0f0f0;
+        vertical-align: middle;
+      }
+      tr:last-child td {
+        border-bottom: none;
+      }
+      tr:hover td {
+        background: #fafafa;
+      }
+
+      .name-cell {
+        word-break: break-all;
+        color: #333;
+        font-weight: 500;
+      }
+
+      .badge {
+        font-size: 11px;
+        padding: 2px 7px;
+        border-radius: 20px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .badge-free {
+        background: #e8f5e9;
+        color: #2e7d32;
+      }
+      .badge-plus {
+        background: #e3f2fd;
+        color: #1565c0;
+      }
+      .badge-team {
+        background: #f3e5f5;
+        color: #7b1fa2;
+      }
+      .badge-unknown {
+        background: #f5f5f5;
+        color: #757575;
+      }
+      .badge-error {
+        background: #fce4ec;
+        color: #c62828;
+      }
+
+      .pct-cell {
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .pct-high {
+        color: #43a047;
+      }
+      .pct-medium {
+        color: #fb8c00;
+      }
+      .pct-low {
+        color: #e53935;
+      }
+      .pct-none {
+        color: #aaa;
+      }
+
+      .reset-cell {
+        color: #888;
+        white-space: nowrap;
+        font-size: 12px;
+      }
+      .error-cell {
+        color: #c62828;
+        font-size: 12px;
+      }
+      .row-loading td {
+        color: #bbb;
+      }
+
+      /* 行内操作按钮 */
+      .action-btn {
+        padding: 3px 10px;
+        border-radius: 4px;
+        font-size: 12px;
+        border: 1px solid;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: opacity 0.15s;
+      }
+      .action-btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+      .action-toggle-on {
+        background: #fff8e1;
+        color: #e65100;
+        border-color: #ffcc80;
+      }
+      .action-toggle-on:hover:not(:disabled) {
+        background: #ffe0b2;
+      }
+      .action-toggle-off {
+        background: #e8f5e9;
+        color: #2e7d32;
+        border-color: #a5d6a7;
+      }
+      .action-toggle-off:hover:not(:disabled) {
+        background: #c8e6c9;
+      }
+      .action-del {
+        background: #fce4ec;
+        color: #c62828;
+        border-color: #ef9a9a;
+      }
+      .action-del:hover:not(:disabled) {
+        background: #ffcdd2;
+      }
+
+      .status-dot {
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        margin-right: 5px;
+      }
+      .dot-on {
+        background: #43a047;
+      }
+      .dot-off {
+        background: #bbb;
+      }
+
+      .empty-state {
+        text-align: center;
+        color: #aaa;
+        padding: 48px 0;
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>CPA认证文件管理工具</h1>
+
+    <div class="config-row">
+      <div class="field field-server">
+        <label>服务器地址</label>
+        <input
+          type="text"
+          id="server"
+          placeholder="请输入服务器地址"
+          value=""
+        />
+      </div>
+      <div class="field field-password">
+        <label>管理员密码</label>
+        <input
+          type="password"
+          id="password"
+          placeholder="请输入管理员密码"
+          value=""
+        />
+      </div>
+      <div class="field" style="justify-content: flex-end">
+        <button class="btn btn-primary" id="startBtn" onclick="startQuery()">
+          开始连接
+        </button>
+      </div>
+    </div>
+
+    <div class="status-bar" id="statusBar"></div>
+    <div class="summary-bar" id="summaryBar"></div>
+
+    <!-- 工具栏：筛选 + 批量操作 -->
+    <div class="toolbar" id="toolbar">
+      <input
+        class="search-input"
+        type="text"
+        id="searchInput"
+        placeholder="搜索文件名..."
+        oninput="renderList()"
+      />
+      <select class="filter-select" id="filterPlan" onchange="renderList()">
+        <option value="">全部套餐</option>
+        <option value="free">Free</option>
+        <option value="plus">Plus</option>
+        <option value="team">Team</option>
+      </select>
+      <select class="filter-select" id="filterStatus" onchange="renderList()">
+        <option value="">全部状态</option>
+        <option value="enabled">已启用</option>
+        <option value="disabled">已禁用</option>
+      </select>
+      <select class="filter-select" id="filterQuery" onchange="renderList()">
+        <option value="">全部查询结果</option>
+        <option value="success">查询成功</option>
+        <option value="failed">查询失败</option>
+      </select>
+      <select
+        class="filter-select"
+        id="pageSelect"
+        onchange="changePage()"
+      ></select>
+      <div class="toolbar-sep"></div>
+      <button
+        class="btn btn-primary"
+        id="queryQuotaBtn"
+        onclick="queryQuotaForFiltered()"
+      >
+        查询额度
+      </button>
+      <button
+        class="btn btn-ghost"
+        id="enablePositiveBtn"
+        onclick="enablePositiveQuota()"
+        title="将周限额和5小时额度都有剩余的已禁用账号全部启用"
+      >
+        启用有额度账号
+      </button>
+      <button
+        class="btn btn-warn"
+        id="disableNoQuotaBtn"
+        onclick="disableNoQuota()"
+        title="将周额度或5小时额度已用尽(0%)的账号全部禁用"
+      >
+        关闭无额度账号
+      </button>
+      <button
+        class="btn btn-danger"
+        id="deleteFailedBtn"
+        onclick="deleteFailedAccounts()"
+        title="将查询失败的账号全部删除"
+      >
+        删除查询失败
+      </button>
+      <button
+        class="btn btn-danger"
+        id="delete401Btn"
+        onclick="delete401Accounts()"
+        title="将查询结果返回 401 的账号全部删除"
+      >
+        删除401账号
+      </button>
+      <button
+        class="btn btn-danger"
+        id="delete402Btn"
+        onclick="delete402Accounts()"
+        title="将查询结果返回 402 的账号全部删除"
+      >
+        删除402账号
+      </button>
+    </div>
+
+    <div id="tableWrap">
+      <div class="empty-state">请填写服务器信息后点击「开始连接」</div>
+    </div>
+
+    <script>
+      const CODEX_USAGE_URL = "https://chatgpt.com/backend-api/wham/usage";
+      let allResults = [];
+      let currentPage = 1;
+      const QUOTA_CONCURRENCY = 10;
+      const PAGE_SIZE = 1000;
+      const quotaTask = {
+        running: false,
+        paused: false,
+        pendingIndexes: [],
+        activeWorkers: 0,
+        total: 0,
+        done: 0,
+        ok: 0,
+        err: 0,
+        base: "",
+        headers: null,
+      };
+
+      function getBase() {
+        let s = document
+          .getElementById("server")
+          .value.trim()
+          .replace(/\/+$/, "");
+        if (!/^https?:\/\//i.test(s)) s = "http://" + s;
+        return `${s}/v0/management`;
+      }
+
+      function getMgmtHeaders() {
+        const pw = document.getElementById("password").value.trim();
+        const h = { "Content-Type": "application/json" };
+        if (pw) h["Authorization"] = `Bearer ${pw}`;
+        return h;
+      }
+
+      function setStatus(msg, type = "info") {
+        const bar = document.getElementById("statusBar");
+        bar.textContent = msg;
+        bar.className = `status-bar show ${type}`;
+      }
+
+      function escHtml(s) {
+        return String(s || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      // ── 认证文件接口 ─────────────────────────────────────────────
+
+      async function fetchAuthFiles(base, headers) {
+        const resp = await fetch(`${base}/auth-files`, { headers });
+        if (!resp.ok) {
+          let d = "";
+          try {
+            d = (await resp.json()).error || "";
+          } catch {}
+          throw new Error(
+            `获取认证文件失败: HTTP ${resp.status}${d ? " – " + d : ""}`,
+          );
+        }
+        const data = await resp.json();
+        if (Array.isArray(data)) return data;
+        if (Array.isArray(data.files)) return data.files;
+        return [];
+      }
+
+      async function apiToggleAuth(base, headers, name, disabled) {
+        const resp = await fetch(`${base}/auth-files/status`, {
+          method: "PATCH",
+          headers,
+          body: JSON.stringify({ name, disabled }),
+        });
+        if (!resp.ok) {
+          let d = "";
+          try {
+            d = (await resp.json()).error || "";
+          } catch {}
+          throw new Error(`操作失败: HTTP ${resp.status}${d ? " – " + d : ""}`);
+        }
+      }
+
+      async function apiDeleteAuth(base, headers, name) {
+        const resp = await fetch(
+          `${base}/auth-files?name=${encodeURIComponent(name)}`,
+          {
+            method: "DELETE",
+            headers,
+          },
+        );
+        if (!resp.ok) {
+          let d = "";
+          try {
+            d = (await resp.json()).error || "";
+          } catch {}
+          throw new Error(`删除失败: HTTP ${resp.status}${d ? " – " + d : ""}`);
+        }
+      }
+
+      // ── 工具函数 ─────────────────────────────────────────────────
+
+      function isCodexFile(f) {
+        const t = String(f.type || f.provider || "").toLowerCase();
+        if (t === "codex") return true;
+        const n = String(f.name || "").toLowerCase();
+        return n.startsWith("token_oc") || n.includes("codex");
+      }
+
+      function resolveCodexAccountId(f) {
+        const parsed = f.id_token;
+        if (parsed && typeof parsed === "object") {
+          const id = parsed.chatgpt_account_id || parsed.chatgptAccountId;
+          if (id) return String(id).trim();
+        }
+        for (const k of [
+          "chatgpt_account_id",
+          "chatgptAccountId",
+          "account_id",
+          "accountId",
+        ]) {
+          if (f[k]) return String(f[k]).trim();
+        }
+        return null;
+      }
+
+      // ── 额度查询 ─────────────────────────────────────────────────
+
+      async function fetchCodexQuota(base, headers, file) {
+        const authIndex = file.auth_index;
+        if (authIndex == null) throw new Error("缺少 auth_index");
+        const accountId = resolveCodexAccountId(file);
+        if (!accountId) throw new Error("无法获取 Chatgpt-Account-Id");
+
+        const payload = {
+          auth_index: String(authIndex),
+          method: "GET",
+          url: CODEX_USAGE_URL,
+          header: {
+            Authorization: "Bearer $TOKEN$",
+            "Content-Type": "application/json",
+            "User-Agent":
+              "codex_cli_rs/0.76.0 (Debian 13.0.0; x86_64) WindowsTerminal",
+            "Chatgpt-Account-Id": accountId,
+          },
+        };
+
+        const resp = await fetch(`${base}/api-call`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify(payload),
+        });
+        if (!resp.ok) {
+          let d = "";
+          try {
+            d = (await resp.json()).error || "";
+          } catch {}
+          throw new Error(
+            `api-call 失败: HTTP ${resp.status}${d ? " – " + d : ""}`,
+          );
+        }
+
+        const result = await resp.json();
+        const sc = result.status_code ?? result.statusCode ?? 0;
+        if (sc < 200 || sc >= 300) {
+          let msg = `上游返回 ${sc}`;
+          try {
+            const b =
+              typeof result.body === "string"
+                ? JSON.parse(result.body)
+                : result.body;
+            const e = b?.error;
+            msg = (typeof e === "object" ? e?.message : e) || b?.message || msg;
+          } catch {}
+          throw new Error(msg);
+        }
+
+        let body = result.body;
+        if (typeof body === "string") {
+          try {
+            body = JSON.parse(body);
+          } catch {}
+        }
+        return body;
+      }
+
+      function parseWindowRemaining(windowData, blocked = false) {
+        if (!windowData) return null;
+        const usedPct =
+          windowData.used_percent ?? windowData.usedPercent ?? null;
+        const value = usedPct !== null ? Number(usedPct) : blocked ? 100 : null;
+        return value !== null && !Number.isNaN(value)
+          ? Math.max(0, 100 - value)
+          : null;
+      }
+
+      function parseWeeklyQuota(payload) {
+        if (!payload)
+          return {
+            planType: null,
+            shortRemaining: null,
+            remaining: null,
+            resetLabel: "",
+          };
+        const planType = payload.plan_type ?? payload.planType ?? null;
+        const rateLimit = payload.rate_limit ?? payload.rateLimit ?? null;
+        if (!rateLimit)
+          return {
+            planType,
+            shortRemaining: null,
+            remaining: null,
+            resetLabel: "",
+          };
+        const shortWindow =
+          rateLimit.secondary_window ?? rateLimit.secondaryWindow ?? null;
+        const w = rateLimit.primary_window ?? rateLimit.primaryWindow ?? null;
+        const limitReached = rateLimit.limit_reached ?? rateLimit.limitReached;
+        const allowed = rateLimit.allowed;
+        const isBlocked = Boolean(limitReached) || allowed === false;
+        if (!w)
+          return {
+            planType,
+            shortRemaining: parseWindowRemaining(shortWindow, isBlocked),
+            remaining: null,
+            resetLabel: "",
+          };
+        const shortRemaining = parseWindowRemaining(shortWindow, isBlocked);
+        const remaining = parseWindowRemaining(w, isBlocked);
+        const resetAt =
+          w.reset_at ?? w.resetAt ?? w.resets_at ?? w.resetsAt ?? null;
+        return {
+          planType,
+          shortRemaining,
+          remaining,
+          resetLabel: formatReset(resetAt),
+        };
+      }
+
+      function formatReset(raw) {
+        if (!raw) return "";
+        const d = new Date(typeof raw === "number" ? raw * 1000 : raw);
+        if (isNaN(d.getTime())) return "";
+        const now = new Date();
+        const diff = d - now;
+        if (diff < 0) return "已重置";
+        const pad = (n) => String(n).padStart(2, "0");
+        const label = `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        const h = Math.floor(diff / 3600000);
+        const m = Math.floor((diff % 3600000) / 60000);
+        return `${label} (${h > 0 ? h + "h" : ""}${m}m后)`;
+      }
+
+      // ── 渲染 ─────────────────────────────────────────────────────
+
+      function planBadge(pt) {
+        if (!pt) return { cls: "badge-unknown", label: "未知" };
+        const n = pt.toLowerCase();
+        if (n === "free") return { cls: "badge-free", label: "Free" };
+        if (n === "plus") return { cls: "badge-plus", label: "Plus" };
+        if (n === "team") return { cls: "badge-team", label: "Team" };
+        return { cls: "badge-unknown", label: pt };
+      }
+
+      function pctClass(pct) {
+        if (pct === null) return "pct-none";
+        if (pct >= 60) return "pct-high";
+        if (pct >= 30) return "pct-medium";
+        return "pct-low";
+      }
+
+      function getFilters() {
+        return {
+          search: (
+            document.getElementById("searchInput")?.value || ""
+          ).toLowerCase(),
+          plan: (
+            document.getElementById("filterPlan")?.value || ""
+          ).toLowerCase(),
+          status: document.getElementById("filterStatus")?.value || "",
+          query: document.getElementById("filterQuery")?.value || "",
+        };
+      }
+
+      function isMatchFilters(r, filters) {
+        if (filters.search && !r.name.toLowerCase().includes(filters.search))
+          return false;
+        if (filters.plan) {
+          const pt = (r.planType || "").toLowerCase();
+          if (pt !== filters.plan) return false;
+        }
+        if (filters.status === "enabled" && r.disabled) return false;
+        if (filters.status === "disabled" && !r.disabled) return false;
+        if (filters.query === "success" && r.status !== "ok") return false;
+        if (filters.query === "failed" && r.status !== "error") return false;
+        return true;
+      }
+
+      function getFilteredRows() {
+        const filters = getFilters();
+        return allResults
+          .map((r, idx) => ({ r, idx }))
+          .filter((item) => isMatchFilters(item.r, filters));
+      }
+
+      function setQueryButtonState() {
+        const btn = document.getElementById("queryQuotaBtn");
+        if (!btn) return;
+        if (quotaTask.running && quotaTask.paused) {
+          btn.textContent = "继续查询";
+          return;
+        }
+        if (quotaTask.running) {
+          btn.textContent = "暂停查询";
+          return;
+        }
+        btn.textContent = "查询额度";
+      }
+
+      function updatePageSelect(totalItems) {
+        const select = document.getElementById("pageSelect");
+        if (!select) return;
+        const pageCount = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+        if (currentPage > pageCount) currentPage = pageCount;
+        select.innerHTML = Array.from({ length: pageCount }, (_, i) => {
+          const page = i + 1;
+          const start = i * PAGE_SIZE + 1;
+          const end = Math.min((i + 1) * PAGE_SIZE, totalItems);
+          return `<option value="${page}">第 ${page} 页${totalItems ? ` (${start}-${end})` : ""}</option>`;
+        }).join("");
+        select.value = String(currentPage);
+      }
+
+      function changePage() {
+        const page = Number(document.getElementById("pageSelect")?.value || 1);
+        currentPage = page > 0 ? page : 1;
+        renderList();
+      }
+
+      function resetQuotaTask() {
+        quotaTask.running = false;
+        quotaTask.paused = false;
+        quotaTask.pendingIndexes = [];
+        quotaTask.activeWorkers = 0;
+        quotaTask.total = 0;
+        quotaTask.done = 0;
+        quotaTask.ok = 0;
+        quotaTask.err = 0;
+        quotaTask.base = "";
+        quotaTask.headers = null;
+        setQueryButtonState();
+      }
+
+      function tryFinalizeQuotaTask() {
+        if (!quotaTask.running) return;
+        if (quotaTask.paused) {
+          if (quotaTask.activeWorkers === 0) {
+            setStatus(
+              `查询已暂停：已完成 ${quotaTask.done}/${quotaTask.total}`,
+              "info",
+            );
+            setQueryButtonState();
+          }
+          return;
+        }
+        if (
+          quotaTask.pendingIndexes.length === 0 &&
+          quotaTask.activeWorkers === 0
+        ) {
+          setStatus(
+            `额度查询完成：${quotaTask.ok} 成功，${quotaTask.err} 失败`,
+            quotaTask.ok > 0 ? "success" : "error",
+          );
+          resetQuotaTask();
+          renderList();
+        }
+      }
+
+      async function runQuotaWorker() {
+        quotaTask.activeWorkers++;
+        try {
+          while (quotaTask.running && !quotaTask.paused) {
+            const listIdx = quotaTask.pendingIndexes.shift();
+            if (listIdx == null) break;
+            const r = allResults[listIdx];
+            if (!r) {
+              quotaTask.done++;
+              continue;
+            }
+            try {
+              const payload = await fetchCodexQuota(
+                quotaTask.base,
+                quotaTask.headers,
+                r.file,
+              );
+              const { planType, shortRemaining, remaining, resetLabel } =
+                parseWeeklyQuota(payload);
+              allResults[listIdx].status = "ok";
+              allResults[listIdx].planType = planType
+                ? planType.toLowerCase()
+                : allResults[listIdx].planType;
+              allResults[listIdx].shortRemaining = shortRemaining;
+              allResults[listIdx].remaining = remaining;
+              allResults[listIdx].resetLabel = resetLabel;
+              quotaTask.ok++;
+            } catch (e) {
+              allResults[listIdx].status = "error";
+              allResults[listIdx].error = e.message;
+              quotaTask.err++;
+            }
+            quotaTask.done++;
+            renderList();
+          }
+        } finally {
+          quotaTask.activeWorkers--;
+          if (
+            quotaTask.running &&
+            !quotaTask.paused &&
+            quotaTask.pendingIndexes.length > 0
+          ) {
+            startQuotaWorkers();
+          }
+          tryFinalizeQuotaTask();
+        }
+      }
+
+      function startQuotaWorkers() {
+        if (!quotaTask.running || quotaTask.paused) return;
+        const need = Math.min(
+          QUOTA_CONCURRENCY - quotaTask.activeWorkers,
+          quotaTask.pendingIndexes.length,
+        );
+        for (let i = 0; i < need; i++) runQuotaWorker();
+        setQueryButtonState();
+      }
+
+      function renderList() {
+        const filtered = getFilteredRows();
+        updatePageSelect(filtered.length);
+        const start = (currentPage - 1) * PAGE_SIZE;
+        const pageRows = filtered.slice(start, start + PAGE_SIZE);
+
+        const wrap = document.getElementById("tableWrap");
+        if (pageRows.length === 0) {
+          wrap.innerHTML = '<div class="empty-state">没有匹配的结果</div>';
+          updateSummary();
+          return;
+        }
+
+        const rows = pageRows
+          .map(({ r, idx }) => {
+            const nameShort = r.name.replace(/\.json$/i, "");
+            const dotCls = r.disabled ? "dot-off" : "dot-on";
+
+            if (r.status === "loading") {
+              return `<tr class="row-loading">
+        <td class="name-cell">
+          <span class="status-dot ${dotCls}"></span>${escHtml(nameShort)}
+        </td>
+        <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td>
+      </tr>`;
+            }
+            if (r.status === "error") {
+              const toggleLabel = r.disabled ? "启用" : "禁用";
+              const toggleCls = r.disabled
+                ? "action-toggle-off"
+                : "action-toggle-on";
+              return `<tr>
+        <td class="name-cell">
+          <span class="status-dot ${dotCls}"></span>${escHtml(nameShort)}
+        </td>
+        <td><span class="badge badge-error">失败</span></td>
+        <td class="error-cell" colspan="3">${escHtml(r.error)}</td>
+        <td>
+          <button class="${toggleCls} action-btn" onclick="toggleAuth(${idx})">${toggleLabel}</button>
+          <button class="action-del action-btn" onclick="deleteAuth(${idx})" style="margin-left:4px">删除</button>
+        </td>
+      </tr>`;
+            }
+
+            const pb = planBadge(r.planType);
+            const shortPctLabel =
+              r.shortRemaining !== null
+                ? `${Math.round(r.shortRemaining)}%`
+                : "--";
+            const shortCls = pctClass(r.shortRemaining);
+            const pctLabel =
+              r.remaining !== null ? `${Math.round(r.remaining)}%` : "--";
+            const cls = pctClass(r.remaining);
+            const toggleLabel = r.disabled ? "启用" : "禁用";
+            const toggleCls = r.disabled
+              ? "action-toggle-off"
+              : "action-toggle-on";
+
+            return `<tr>
+      <td class="name-cell">
+        <span class="status-dot ${dotCls}"></span>${escHtml(nameShort)}
+      </td>
+      <td><span class="badge ${pb.cls}">${pb.label}</span></td>
+      <td class="pct-cell ${shortCls}">${shortPctLabel}</td>
+      <td class="pct-cell ${cls}">${pctLabel}</td>
+      <td class="reset-cell">${escHtml(r.resetLabel)}</td>
+      <td style="white-space:nowrap">
+        <button class="${toggleCls} action-btn" onclick="toggleAuth(${idx})">${toggleLabel}</button>
+        <button class="action-del action-btn" onclick="deleteAuth(${idx})" style="margin-left:4px">删除</button>
+      </td>
+    </tr>`;
+          })
+          .join("");
+
+        wrap.innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>文件名</th>
+          <th>套餐</th>
+          <th>5小时额度限额</th>
+          <th>周限额剩余</th>
+          <th>重置时间</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+
+        updateSummary();
+      }
+
+      function updateSummary() {
+        const total = allResults.length;
+        const done = allResults.filter((r) => r.status !== "loading").length;
+        const ok = allResults.filter((r) => r.status === "ok").length;
+        const err = allResults.filter((r) => r.status === "error").length;
+        const dis = allResults.filter((r) => r.disabled).length;
+        const bar = document.getElementById("summaryBar");
+        bar.style.display = "block";
+        bar.innerHTML = `
+    <span>共 <strong>${total}</strong> 个 Codex 文件</span>
+    <span>成功 <strong>${ok}</strong></span>
+    <span>失败 <strong>${err}</strong></span>
+    <span>已禁用 <strong>${dis}</strong></span>
+    ${done < total ? `<span style="color:#aaa">查询中 ${done}/${total}...</span>` : ""}`;
+      }
+
+      // ── 行内操作 ─────────────────────────────────────────────────
+
+      async function toggleAuth(idx) {
+        const r = allResults[idx];
+        if (!r) return;
+        const base = getBase();
+        const headers = getMgmtHeaders();
+        const newDisabled = !r.disabled;
+        try {
+          await apiToggleAuth(base, headers, r.name, newDisabled);
+          allResults[idx].disabled = newDisabled;
+          renderList();
+        } catch (e) {
+          alert(e.message);
+        }
+      }
+
+      async function deleteAuth(idx) {
+        const r = allResults[idx];
+        if (!r) return;
+        if (!confirm(`确认删除「${r.name}」？此操作不可撤销。`)) return;
+        const base = getBase();
+        const headers = getMgmtHeaders();
+        try {
+          await apiDeleteAuth(base, headers, r.name);
+          allResults.splice(idx, 1);
+          renderList();
+        } catch (e) {
+          alert(e.message);
+        }
+      }
+
+      // ── 批量操作 ─────────────────────────────────────────────────
+
+      function hasErrorCode(r, code) {
+        if (!r || r.status !== "error") return false;
+        const msg = String(r.error || "");
+        return new RegExp(`(^|\\D)${code}(\\D|$)`).test(msg);
+      }
+
+      async function batchToggleAccounts({
+        targets,
+        disabled,
+        buttonId,
+        idleText,
+        emptyMessage,
+        confirmMessage,
+        successMessage,
+      }) {
+        if (targets.length === 0) {
+          alert(emptyMessage);
+          return;
+        }
+        if (!confirm(confirmMessage(targets.length))) return;
+
+        const base = getBase();
+        const headers = getMgmtHeaders();
+        const btn = document.getElementById(buttonId);
+        btn.disabled = true;
+        btn.textContent = "操作中...";
+
+        let ok = 0,
+          fail = 0;
+        for (const r of targets) {
+          try {
+            await apiToggleAuth(base, headers, r.name, disabled);
+            r.disabled = disabled;
+            ok++;
+          } catch {
+            fail++;
+          }
+          renderList();
+        }
+
+        btn.disabled = false;
+        btn.textContent = idleText;
+        setStatus(successMessage(ok, fail), ok > 0 ? "success" : "error");
+      }
+
+      async function batchDeleteAccounts({
+        targets,
+        buttonId,
+        idleText,
+        emptyMessage,
+        confirmMessage,
+        successMessage,
+      }) {
+        if (targets.length === 0) {
+          alert(emptyMessage);
+          return;
+        }
+        if (!confirm(confirmMessage(targets.length))) return;
+
+        const base = getBase();
+        const headers = getMgmtHeaders();
+        const btn = document.getElementById(buttonId);
+        btn.disabled = true;
+        btn.textContent = "操作中...";
+
+        let ok = 0,
+          fail = 0;
+        for (const r of targets) {
+          try {
+            await apiDeleteAuth(base, headers, r.name);
+            const idx = allResults.findIndex((item) => item.name === r.name);
+            if (idx !== -1) allResults.splice(idx, 1);
+            ok++;
+          } catch {
+            fail++;
+          }
+          renderList();
+        }
+
+        btn.disabled = false;
+        btn.textContent = idleText;
+        setStatus(successMessage(ok, fail), ok > 0 ? "success" : "error");
+      }
+
+      async function disableNoQuota() {
+        const targets = allResults.filter(
+          (r) =>
+            r.status === "ok" &&
+            !r.disabled &&
+            ((r.remaining !== null && r.remaining <= 0) ||
+              (r.shortRemaining !== null && r.shortRemaining <= 0)),
+        );
+        await batchToggleAccounts({
+          targets,
+          disabled: true,
+          buttonId: "disableNoQuotaBtn",
+          idleText: "关闭无额度账号",
+          emptyMessage: "没有需要关闭的无额度账号",
+          confirmMessage: (count) => `将禁用 ${count} 个无额度账号，确认继续？`,
+          successMessage: (ok, fail) =>
+            `批量操作完成：成功禁用 ${ok} 个无额度账号${fail ? `，失败 ${fail} 个` : ""}`,
+        });
+      }
+
+      async function delete401Accounts() {
+        const targets = allResults.filter((r) => hasErrorCode(r, 401));
+        await batchDeleteAccounts({
+          targets,
+          buttonId: "delete401Btn",
+          idleText: "删除401账号",
+          emptyMessage: "没有需要删除的 401 账号",
+          confirmMessage: (count) => `将删除 ${count} 个 401 账号，确认继续？`,
+          successMessage: (ok, fail) =>
+            `批量操作完成：成功删除 ${ok} 个 401 账号${fail ? `，失败 ${fail} 个` : ""}`,
+        });
+      }
+
+      async function delete402Accounts() {
+        const targets = allResults.filter((r) => hasErrorCode(r, 402));
+        await batchDeleteAccounts({
+          targets,
+          buttonId: "delete402Btn",
+          idleText: "删除402账号",
+          emptyMessage: "没有需要删除的 402 账号",
+          confirmMessage: (count) => `将删除 ${count} 个 402 账号，确认继续？`,
+          successMessage: (ok, fail) =>
+            `批量操作完成：成功删除 ${ok} 个 402 账号${fail ? `，失败 ${fail} 个` : ""}`,
+        });
+      }
+
+      async function deleteFailedAccounts() {
+        const targets = allResults.filter((r) => r.status === "error");
+        await batchDeleteAccounts({
+          targets,
+          buttonId: "deleteFailedBtn",
+          idleText: "删除查询失败",
+          emptyMessage: "没有需要删除的查询失败账号",
+          confirmMessage: (count) =>
+            `将删除 ${count} 个查询失败账号，确认继续？`,
+          successMessage: (ok, fail) =>
+            `批量操作完成：成功删除 ${ok} 个查询失败账号${fail ? `，失败 ${fail} 个` : ""}`,
+        });
+      }
+
+      async function enablePositiveQuota() {
+        const targets = allResults.filter(
+          (r) =>
+            r.status === "ok" &&
+            r.remaining !== null &&
+            r.remaining > 0 &&
+            r.shortRemaining !== null &&
+            r.shortRemaining > 0 &&
+            r.disabled,
+        );
+        await batchToggleAccounts({
+          targets,
+          disabled: false,
+          buttonId: "enablePositiveBtn",
+          idleText: "启用有额度账号",
+          emptyMessage:
+            "没有需要启用的账号（需同时满足周额度和5小时额度都大于 0）",
+          confirmMessage: (count) =>
+            `将启用 ${count} 个周额度和5小时额度都有剩余的账号，确认继续？`,
+          successMessage: (ok, fail) =>
+            `批量操作完成：成功启用 ${ok} 个双额度都有剩余的账号${fail ? `，失败 ${fail} 个` : ""}`,
+        });
+      }
+
+      async function queryQuotaForFiltered() {
+        if (quotaTask.running) {
+          if (quotaTask.paused) {
+            quotaTask.paused = false;
+            setStatus(
+              `继续查询中，剩余 ${quotaTask.pendingIndexes.length} 个...`,
+              "info",
+            );
+            setQueryButtonState();
+            startQuotaWorkers();
+          } else {
+            quotaTask.paused = true;
+            setStatus(
+              `正在暂停查询，当前进度 ${quotaTask.done}/${quotaTask.total}...`,
+              "info",
+            );
+            setQueryButtonState();
+          }
+          return;
+        }
+
+        if (allResults.length === 0) {
+          alert("请先点击「开始连接」加载账号");
+          return;
+        }
+
+        const filtered = getFilteredRows();
+        if (filtered.length === 0) {
+          alert("当前筛选条件下没有可查询的账号");
+          return;
+        }
+
+        const base = getBase();
+        const headers = getMgmtHeaders();
+
+        for (const { idx } of filtered) {
+          allResults[idx].status = "loading";
+          allResults[idx].error = "";
+          allResults[idx].shortRemaining = null;
+          allResults[idx].remaining = null;
+          allResults[idx].resetLabel = "";
+        }
+        renderList();
+        setStatus(`开始查询筛选账号额度，共 ${filtered.length} 个...`, "info");
+
+        const targets = filtered.map((item) => item.idx);
+
+        quotaTask.running = true;
+        quotaTask.paused = false;
+        quotaTask.pendingIndexes = targets.slice();
+        quotaTask.activeWorkers = 0;
+        quotaTask.total = targets.length;
+        quotaTask.done = 0;
+        quotaTask.ok = 0;
+        quotaTask.err = 0;
+        quotaTask.base = base;
+        quotaTask.headers = headers;
+        setQueryButtonState();
+        startQuotaWorkers();
+      }
+
+      // ── 主流程 ────────────────────────────────────────────────────
+
+      async function startQuery() {
+        if (quotaTask.running) {
+          setStatus("请先暂停或等待当前额度查询完成", "info");
+          return;
+        }
+
+        const base = getBase();
+        const headers = getMgmtHeaders();
+        const btn = document.getElementById("startBtn");
+
+        btn.disabled = true;
+        btn.textContent = "查询中...";
+        allResults = [];
+        currentPage = 1;
+        document.getElementById("tableWrap").innerHTML = "";
+        document.getElementById("summaryBar").style.display = "none";
+        document.getElementById("toolbar").classList.remove("show");
+        setStatus("正在获取认证文件列表...", "info");
+
+        let files;
+        try {
+          files = await fetchAuthFiles(base, headers);
+        } catch (e) {
+          setStatus(`错误: ${e.message}`, "error");
+          btn.disabled = false;
+          btn.textContent = "开始连接";
+          return;
+        }
+
+        const codexFiles = files.filter(isCodexFile);
+        if (codexFiles.length === 0) {
+          setStatus("未找到任何 Codex 类型的认证文件", "error");
+          document.getElementById("tableWrap").innerHTML =
+            '<div class="empty-state">未找到 Codex 认证文件</div>';
+          btn.disabled = false;
+          btn.textContent = "开始连接";
+          return;
+        }
+
+        setStatus(`找到 ${codexFiles.length} 个 Codex 文件`, "success");
+        document.getElementById("toolbar").classList.add("show");
+
+        allResults = codexFiles.map((f) => ({
+          name: f.name,
+          file: f,
+          status: "idle",
+          disabled: !!f.disabled,
+          planType: f.id_token?.plan_type?.toLowerCase() ?? null,
+          shortRemaining: null,
+          remaining: null,
+          resetLabel: "",
+          error: "",
+        }));
+        renderList();
+
+        btn.disabled = false;
+        btn.textContent = "重新连接";
+        renderList();
+      }
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          const btn = document.getElementById("startBtn");
+          if (!btn.disabled) startQuery();
+        }
+      });
+    </script>
+  </body>
+</html>
