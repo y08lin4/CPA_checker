@@ -5,6 +5,9 @@
 ## 文件说明
 
 - `index.html`：主页面，已从原始静态 HTML 重命名，便于直接作为静态站点入口访问或部署到 GitHub Pages。
+- `src/cpaClient.js`：从单文件页面拆出的 CPA 管理 API 客户端封装。
+- `src/quotaParser.js`：从单文件页面拆出的 Codex / CPA 额度解析逻辑。
+- `src/authFileUtils.js`：从单文件页面拆出的认证文件识别和账号 ID 提取工具。
 
 ## 主要功能
 
@@ -27,6 +30,7 @@
 ## 注意事项
 
 - 本项目当前是纯前端静态页面，不包含后端服务代码。
+- `index.html` 仍保持单文件可执行；`src/` 目录用于沉淀可复用模块和对齐 Number-Pool-Manager 的 C# 实现。
 - 页面会通过配置的服务端地址调用 `/auth-files`、`/auth-files/status`、`/api-call` 等接口。
 - 批量删除和批量禁用操作具有破坏性，执行前请确认筛选结果无误。
 - 如果部署到线上静态站点，请确保后端已正确配置跨域策略和访问控制。
@@ -35,3 +39,4 @@
 
 - 将原始静态页面统一整理为 `index.html`。
 - 使用 Prettier 对 HTML、CSS 和内联 JavaScript 进行了格式化，提升后续维护可读性。
+- 新增 `src/` 通用模块目录，拆出 CPA 客户端、额度解析和认证文件工具，方便后续复用。
